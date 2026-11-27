@@ -14,30 +14,38 @@ Ghi **trước** khi chạy `scripts/pp_sweep.py`, rồi commit và push ngay (l
 
 | Cấu hình | Xóa | Thêm | Sửa | Chi phí |
 |---|---:|---:|---:|---:|
-| Gốc | | | | |
-| `best_config.json` | | | | |
+| Gốc | 43 | 8 | 2 | 21,9 |
+| `best_config.json` | 14 | 9 | 2 | 14,2 |
 
-- Tham số đã đổi trong `best_config.json`: ...
-- Kết quả leave-one-out (dán các dòng `scripts/pp_sweep.py` in ra): ...
-- Cấu hình có ổn định trên từng frame không? Vì sao tôi vẫn chọn (hoặc không chọn) nó: ...
+- Tham số đã đổi trong `best_config.json`: `score_thr` tăng từ `0.1` lên `0.5`, `min_points` tăng từ `0` lên `10`.
+- Kết quả leave-one-out từ `scripts/pp_sweep.py`:
+
+  ```text
+  s03f09: cấu hình chọn {'score_thr': '0.5', 'min_points': '10'} → 6.9 (tốt nhất có thể 6.5)
+  s04f33: cấu hình chọn {'score_thr': '0.5', 'min_points': '10'} → 2.8 (tốt nhất có thể 2.8)
+  s05f15: cấu hình chọn {'score_thr': '0.5', 'min_points': '10'} → 4.5 (tốt nhất có thể 4.5)
+  ```
+
+- Cả ba lượt leave-one-out đều chọn cùng cấu hình. Chi phí đạt mức thấp nhất ở hai frame và cao hơn mức thấp nhất 0,4 ở `s03f09`. Tôi chọn cấu hình này vì tổng chi phí thấp nhất trong 15 tổ hợp trên tập A.
 
 ## 3. Trước/sau (bước 8)
 
-![so sánh](../../d14_<ID>/compare/<frame>.jpg)
+![So sánh pre-label trước và sau tune trên frame s04f33](../../d14_2A202603308/compare/s04f33.jpg)
 
-- `scripts/pp_compare.py` báo giảm (hoặc tăng) ...% công sửa trên tập A.
-- Dự đoán ở mục 1 đúng hay sai? Giải thích bằng số box xóa/thêm/sửa: ...
+- `scripts/pp_compare.py` báo giảm 35% chi phí sửa trên tập A, từ 21,9 xuống 14,2. Ở frame `s04f33` trong ảnh, chi phí giảm từ 7,0 xuống 2,8.
+- Dự đoán đúng về tác dụng của việc tăng `score_thr`. Tổ hợp dự đoán `0.3/0` giảm số hộp cần xóa từ 43 xuống 34, còn số hộp cần thêm và sửa lần lượt vẫn là 8 và 2. Tổ hợp tốt nhất `0.5/10` giảm số hộp cần xóa xuống 14, với 9 hộp cần thêm và 2 hộp cần sửa. Riêng việc tăng `min_points` từ 0 lên 10 tại `score_thr=0.5` giảm thêm một hộp cần xóa, giữ nguyên số hộp cần thêm và sửa.
 
 ## 4. Tập B
 
-Số đo từ `scripts/pp_prelabel.py --frames d14_<ID>/frames_B.txt --config d14_<ID>/best_config.json --gt d14_<ID>/ref_B.json`:
+Số đo sau khi sửa đủ 12 frame trên CVAT và xuất `d14_2A202603308/ref_B.json`:
 
 | Xóa | Thêm | Sửa | Chi phí |
 |---:|---:|---:|---:|
-| | | | |
+| 29 | 15 | 3 | 25,2 |
 
-- Loại box tốn công sửa nhất ở tập B: ...
+- `Car` có chi phí cao nhất trong các lớp, với 15 hộp cần xóa và 3 hộp cần thêm, tương ứng 7,5 điểm. `Truck` là lớp phải thêm hộp nhiều nhất, với 6 hộp.
 
 ## 5. Giới hạn
 
-- Nêu ít nhất 2 giới hạn (ví dụ: chỉ 3 frame tune; model KITTI không có Truck/Bus; chi phí là công thức, chưa phải thời gian sửa thật): ...
+- Tập A chỉ có ba frame. Kết quả leave-one-out trên tập này cho biết độ ổn định giữa ba frame, còn khả năng áp dụng cho các cảnh khác cần được kiểm tra trên tập B.
+- Chi phí sửa là tổng có trọng số của số hộp cần xóa, thêm và sửa. Các thao tác chỉnh tâm, kích thước hoặc góc quay của từng hộp có thể mất lượng thời gian khác nhau trong CVAT.
